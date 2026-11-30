@@ -1,0 +1,34 @@
+[Unit]
+Description=Gallardito Converter: una conversion aislada
+# Sustituye a "sudo -u lo-convert" (Apache en Ubuntu 26.04 no puede usar sudo).
+# Cada conversion corre como lo-convert, sin red y solo puede escribir en /dev/shm/gallardito.
+
+[Service]
+User=lo-convert
+Group=lo-convert
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/local/bin/gallardito-servicio
+RuntimeMaxSec=200
+UMask=0002
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectSystem=strict
+ReadWritePaths=/dev/shm/gallardito
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

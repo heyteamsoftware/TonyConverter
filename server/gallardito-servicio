@@ -1,0 +1,8 @@
+#!/bin/bash
+# Gallardito Converter (lado aislado). Lo arranca gallardito@.service como lo-convert.
+# Lee una linea "TRABAJO ORIGEN DESTINO", ejecuta el conversor y devuelve su codigo de salida.
+# gallardito-convert valida a su vez la ruta del trabajo y los formatos.
+set -u
+IFS=' ' read -r -t 10 JOB FROM TO || { echo 2; exit 0; }
+/usr/local/bin/gallardito-convert "$JOB" "$FROM" "$TO" </dev/null >/dev/null 2>&1
+echo $?

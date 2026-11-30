@@ -1,0 +1,23 @@
+#!/usr/bin/python3 -I
+# Gallardito Converter (lado Apache). Lo llama convert.php en lugar de "sudo -u lo-convert".
+# Uso: gallardito-cliente TRABAJO ORIGEN DESTINO  -> sale con el codigo del conversor.
+import socket
+import sys
+
+if len(sys.argv) != 4:
+    sys.exit(2)
+try:
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(210)
+    s.connect('/run/gallardito/convert.sock')
+    s.sendall((' '.join(sys.argv[1:4]) + '\n').encode())
+    data = b''
+    while True:
+        chunk = s.recv(64)
+        if not chunk:
+            break
+        data += chunk
+    s.close()
+    sys.exit(int(data.strip() or b'1'))
+except Exception:
+    sys.exit(1)

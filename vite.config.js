@@ -19,11 +19,11 @@ const CSP = [
 export default defineConfig({
   // Rutas relativas: la web funciona en cualquier carpeta (p. ej. /TonyConverter/)
   base: './',
-  // En desarrollo, el conversor de Word usa el del servidor real
+  // En desarrollo, las conversiones del servidor usan las de TGSERVER
   server: {
     proxy: {
       '/api': {
-        target: 'https://myappsserver.duckdns.org',
+        target: 'https://cifptonygallardo.sargo-kanyu.ts.net',
         changeOrigin: true,
         rewrite: (p) => '/TonyConverter' + p,
         headers: { origin: '' },

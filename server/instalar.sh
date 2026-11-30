@@ -1,6 +1,13 @@
 #!/bin/bash
-# Prepara el servidor para las conversiones DOCX → PDF/RTF y PDF → DOCX de Gallardito Converter.
-# Ejecutar en el servidor con: sudo bash instalar.sh
+# Prepara TGSERVER (Ubuntu 26.04) para las conversiones que Gallardito Converter
+# hace en el servidor: DOCX → PDF/RTF (LibreOffice), PDF → DOCX (pdf2docx) y
+# aplastar PDF (Ghostscript).
+#
+# Apache está aislado por systemd y no puede usar sudo, así que convert.php
+# deja cada trabajo en el socket /run/gallardito/convert.sock y un servicio
+# aparte (gallardito@.service) lo convierte como el usuario lo-convert, sin red.
+#
+# Son cambios de sistema: los ejecuta Fernando, con: sudo bash instalar.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -14,19 +21,21 @@ mkdir -p /opt/gallardito
 /opt/gallardito/venv/bin/pip install -q --only-binary=:all: pdf2docx
 install -m 644 -o root -g root pdf2docx_run.py /opt/gallardito/pdf2docx_run.py
 
-# Usuario sin privilegios para LibreOffice
+# Usuario sin privilegios para los conversores
 id lo-convert >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin lo-convert
 
-# Sin acceso a la red para lo-convert (también hay que añadir la regla a /etc/iptables/rules.v4 y rules.v6)
-iptables -C OUTPUT -m owner --uid-owner lo-convert -j REJECT 2>/dev/null || iptables -I OUTPUT 1 -m owner --uid-owner lo-convert -j REJECT
-ip6tables -C OUTPUT -m owner --uid-owner lo-convert -j REJECT 2>/dev/null || ip6tables -I OUTPUT 1 -m owner --uid-owner lo-convert -j REJECT
-
-# Carpeta de trabajo en RAM
+# Carpeta de trabajo en RAM, compartida entre Apache (www-data) y lo-convert
 install -m 644 tmpfiles-gallardito.conf /etc/tmpfiles.d/gallardito.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/gallardito.conf
 
-# Script de conversión y permiso para que Apache lo lance como lo-convert
+# Scripts: el conversor, el lado aislado del servicio y el cliente que usa convert.php
 install -m 755 -o root -g root gallardito-convert /usr/local/bin/gallardito-convert
-install -m 440 -o root -g root sudoers-gallardito /etc/sudoers.d/gallardito
-visudo -c -q
+install -m 755 -o root -g root gallardito-servicio /usr/local/bin/gallardito-servicio
+install -m 755 -o root -g root gallardito-cliente /usr/local/bin/gallardito-cliente
+
+# Servicio aislado (sin red, solo escribe en /dev/shm/gallardito) y su socket
+install -m 644 -o root -g root gallardito@.service /etc/systemd/system/gallardito@.service
+install -m 644 -o root -g root gallardito.socket /etc/systemd/system/gallardito.socket
+systemctl daemon-reload
+systemctl enable --now gallardito.socket
 echo "Listo."

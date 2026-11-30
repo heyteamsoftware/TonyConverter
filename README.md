@@ -51,21 +51,29 @@ La carpeta `dist/` se puede copiar a cualquier servidor web estático y funciona
 
 ### Requisitos del servidor
 
-Apache con PHP 8. Las conversiones en el servidor necesitan LibreOffice, pdf2docx y Ghostscript; la carpeta `server/` contiene todo lo necesario:
+TGSERVER: Ubuntu 26.04, Apache 2.4 y PHP 8.5. Las conversiones en el servidor necesitan LibreOffice, pdf2docx y Ghostscript. Apache está aislado por systemd y **no puede usar sudo**, así que `convert.php` no lanza los conversores: deja cada trabajo a un servicio aparte. La carpeta `server/` contiene todo lo necesario:
 
-- `gallardito-convert`: lanza LibreOffice, pdf2docx (`pdf2docx_run.py`) o Ghostscript como el usuario `lo-convert`, que **no tiene acceso a la red**, con perfil y temporales en RAM.
-- `sudoers-gallardito`: Apache (`www-data`) solo puede ejecutar ese script, y solo como `lo-convert`.
+- `gallardito-cliente`: lo llama `convert.php`; envía «trabajo origen destino» al socket `/run/gallardito/convert.sock` y devuelve el código de salida.
+- `gallardito.socket` y `gallardito@.service`: por cada trabajo, systemd arranca un servicio como el usuario `lo-convert`, **sin red** (`PrivateNetwork`, `IPAddressDeny`) y que solo puede escribir en `/dev/shm/gallardito`.
+- `gallardito-servicio`: el lado aislado; lee el trabajo y ejecuta `gallardito-convert`.
+- `gallardito-convert`: lanza LibreOffice, pdf2docx (`pdf2docx_run.py`) o Ghostscript, con perfil y temporales en RAM.
 - `tmpfiles-gallardito.conf`: crea `/dev/shm/gallardito` en cada arranque.
-- `instalar.sh`: lo instala todo (`sudo bash server/instalar.sh`).
+- `instalar.sh`: lo instala todo (`sudo bash server/instalar.sh`). Son cambios de sistema: se consultan antes con Fernando.
 
-### Despliegue en el servidor del CIFP
+### Despliegue en TGSERVER
+
+No hay despliegue automático desde GitHub. Se compila y se sube la carpeta `dist/` por SFTP con el usuario `webdeploy` (la contraseña la tiene Fernando):
 
 ```bash
 npm run build
-scp -i <clave> -r dist/* ubuntu@129.151.249.242:/var/www/html/TonyConverter/
+sftp webdeploy@172.30.61.200
 ```
 
-Servidor: `https://myappsserver.duckdns.org/TonyConverter/`
+Dentro de SFTP la app está en `/html/TonyConverter/`. Desde fuera del centro, el host es `cifptonygallardo` (por Tailscale). Los ficheros quedan `www-data:www-data` (carpetas 2775, ficheros 664). Antes de sobrescribir, copia de seguridad en `/home/saturno/migracion/`.
+
+Dirección pública: `https://cifptonygallardo.sargo-kanyu.ts.net/TonyConverter/`. Desde la red del centro: `https://172.30.61.200/TonyConverter/`.
+
+El acceso desde internet pasa por Tailscale Funnel, que tiene el ancho de banda limitado. Lo más pesado de la app es el motor de audio y vídeo (unos 10 MB comprimido), que cada navegador descarga una sola vez y guarda un año.
 
 ## Software libre incluido
 

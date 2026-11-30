@@ -48,7 +48,8 @@ export const LEGAL = {
   <li><strong>Finalidad:</strong> servir la web y protegerla frente a abusos.</li>
   <li><strong>Base jurídica:</strong> interés legítimo (art. 6.1.f RGPD).</li>
   <li><strong>Conservación:</strong> 14 días; después se borran automáticamente.</li>
-  <li><strong>Alojamiento:</strong> Oracle Cloud Infrastructure, en un centro de datos de Marsella (Francia), dentro de la Unión Europea. No hay transferencias internacionales de datos.</li>
+  <li><strong>Alojamiento:</strong> servidor propio del CIFP Tony Gallardo.</li>
+  <li><strong>Acceso desde internet:</strong> se hace a través del servicio Tailscale Funnel (Tailscale Inc., Estados Unidos). La conexión llega cifrada hasta nuestro servidor, de modo que Tailscale no puede ver el contenido de la página ni de los archivos, pero sí datos técnicos de la conexión, como la dirección IP.</li>
   <li><strong>Cesiones:</strong> no se ceden datos a terceros salvo obligación legal.</li>
 </ul>
 <h3>Tus derechos</h3>

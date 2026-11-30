@@ -148,7 +148,10 @@ writeProfile($profile);
 mkdir("$job/out", 0770);
 
 $mime = CONVERSIONS[$from][$to];
-$cmd = ['/usr/bin/sudo', '-n', '-u', 'lo-convert', RUNNER, $job, $from, $to];
+// TGSERVER (2026-11-30): Apache no puede usar sudo en Ubuntu 26.04. La conversion la hace el
+// servicio aislado gallardito@.service (usuario lo-convert, sin red). Original de Oracle:
+// $cmd = ['/usr/bin/sudo', '-n', '-u', 'lo-convert', RUNNER, $job, $from, $to];
+$cmd = ['/usr/local/bin/gallardito-cliente', $job, $from, $to];
 $proc = proc_open($cmd, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, $job, ['PATH' => '/usr/bin:/bin']);
 if (!is_resource($proc)) fail(500, 'No se ha podido iniciar la conversión.');
 $code = proc_close($proc);
