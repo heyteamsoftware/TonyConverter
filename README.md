@@ -26,6 +26,7 @@ El archivo convertido se descarga con el mismo nombre y la nueva extensión. Si 
 ## Límites
 
 - 10 archivos por tanda, 50 MB por archivo (100 MB los vídeos), 200 MB en total.
+- Conversor del servidor: una conversión a la vez y como mucho 5 peticiones en curso; el resto recibe «servidor ocupado» al momento. No se limita por IP porque todo el centro puede salir a internet con la misma.
 - Imágenes de hasta 50 megapíxeles.
 - PDF a imágenes: hasta 100 páginas.
 - Vídeo a GIF: primeros 20 segundos (10 fps, 480 px de ancho).

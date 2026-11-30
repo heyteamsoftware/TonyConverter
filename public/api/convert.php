@@ -16,6 +16,10 @@ const BASE = '/dev/shm/gallardito';
 const RUNNER = '/usr/local/bin/gallardito-convert';
 const TIMEOUT = 160;     // segundos máximos de conversión
 const QUEUE_WAIT = 60;   // segundos máximos esperando turno
+// Peticiones a la vez como mucho (subiendo, esperando o convirtiendo). Protege
+// a las demás apps del servidor: una avalancha de envíos no acapara Apache.
+// No se limita por IP porque todo el centro puede salir con la misma IP pública.
+const MAX_ACTIVE = 5;
 // origen => [destino => tipo MIME]
 const CONVERSIONS = [
     'docx' => ['pdf' => 'application/pdf', 'rtf' => 'application/rtf'],
@@ -106,6 +110,19 @@ if ($len > MAX_BYTES) fail(413, 'El archivo supera los 50 MB.');
 
 if (!is_dir(BASE) && !@mkdir(BASE, 0700) && !is_dir(BASE)) fail(503, 'Servicio no disponible.');
 if (!is_executable(RUNNER)) fail(503, 'Servicio no disponible.');
+
+// Ocupar uno de los MAX_ACTIVE puestos antes de recibir el archivo. El puesto
+// se libera solo cuando termina la petición (el sistema suelta el bloqueo).
+$slot = null;
+for ($i = 0; $i < MAX_ACTIVE && $slot === null; $i++) {
+    $h = @fopen(BASE . "/.slot$i", 'c');
+    if ($h && flock($h, LOCK_EX | LOCK_NB)) {
+        $slot = $h;
+    } elseif ($h) {
+        fclose($h);
+    }
+}
+if ($slot === null) fail(503, 'El servidor está ocupado. Inténtalo de nuevo en unos segundos.');
 
 ignore_user_abort(true); // aunque el usuario cierre la página, se limpia todo
 set_time_limit(TIMEOUT + QUEUE_WAIT + 30);
